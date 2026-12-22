@@ -41,4 +41,23 @@ locals {
     for entry in var.registry_extra_env : entry
     if contains(["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"], upper(trimspace(entry.name)))
   ]
+
+  # GovCloud's DocumentDB roots are absent from the commercial "global" bundle
+  # the entrypoints fetch, so TLS to DocumentDB fails. Pre-place the regional
+  # bundle: each entrypoint skips its own download when the file already exists.
+  docdb_ca_region   = data.aws_region.current.region
+  docdb_ca_govcloud = startswith(local.docdb_ca_region, "us-gov-")
+  docdb_ca_prefetch = join("", [
+    "curl -fsSL https://truststore.pki.", local.docdb_ca_region,
+    ".rds.amazonaws.com/", local.docdb_ca_region, "/", local.docdb_ca_region,
+    "-bundle.pem -o /app/certs/global-bundle.pem && exec ",
+  ])
+
+  # null everywhere else, so the commercial task definitions are unchanged.
+  auth_entrypoint = local.docdb_ca_govcloud ? [
+    "/bin/bash", "-c", "${local.docdb_ca_prefetch}/app/auth-entrypoint.sh"
+  ] : null
+  registry_entrypoint = local.docdb_ca_govcloud ? [
+    "/bin/bash", "-c", "${local.docdb_ca_prefetch}/app/registry-entrypoint.sh"
+  ] : null
 }
