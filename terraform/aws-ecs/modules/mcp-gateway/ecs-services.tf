@@ -94,6 +94,7 @@ module "ecs_service_auth" {
       memory                 = var.enable_observability ? tonumber(var.memory) - local.adot_sidecar_memory : tonumber(var.memory)
       essential              = true
       image                  = var.auth_server_image_uri
+      entrypoint             = local.auth_entrypoint
       versionConsistency     = "disabled"
       readonlyRootFilesystem = false
 
@@ -1074,6 +1075,7 @@ module "ecs_service_registry" {
       memory                 = var.enable_observability ? tonumber(var.memory) - local.adot_sidecar_memory : tonumber(var.memory)
       essential              = true
       image                  = var.registry_image_uri
+      entrypoint             = local.registry_entrypoint
       versionConsistency     = "disabled"
       readonlyRootFilesystem = false
 
